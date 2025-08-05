@@ -1,0 +1,48 @@
+
+1. **Đầu vào là gì?**
+   - Đầu vào là các câu bình luận Reddit (text) được token hóa bằng BERT tokenizer (`bert-base-uncased`) với độ dài tối đa 30 token.
+
+2. **Đầu ra là gì?**
+   - Đầu ra là một vector nhãn dạng multi-label 28 chiều (float32), mỗi chiều đại diện cho một loại cảm xúc. Áp dụng sigmoid cho mỗi logit và ngưỡng 0.5 để phân loại.
+
+3. **Có bao nhiêu lớp?**
+   - Mô hình sử dụng `BertForSequenceClassification` với lớp encoder BERT (12 layers) và một classification head (dense layer) cho 28 lớp nhãn.
+
+4. **Data lấy ở đâu?**
+   - Dataset được tải từ thư viện `datasets` của HuggingFace với lệnh: `load_dataset("go_emotions")`.
+
+5. **Kích thước của data thế nào?**
+   - Tổng cộng 58,009 mẫu:
+     - Train: 43,410
+     - Validation: 5,426
+     - Test: 5,427
+
+6. **Data có được public hay không?**
+   - Có. Dataset GoEmotions được phát hành công khai bởi Google Research. Có thể truy cập từ HuggingFace hoặc GitHub gốc.
+
+7. **Thuật toán xử lý là gì?**
+   - Mô hình BERT được huấn luyện cho bài toán multi-label classification:
+     - Token hóa văn bản
+     - Đầu ra là vector nhãn đa cảm xúc
+     - Hàm mất mát: `BCEWithLogitsLoss`
+     - Huấn luyện bằng `Trainer` API với optimizer và logging tự động
+
+8. **Có những options nào khác để xử lý hơn không?**
+   - Có thể dùng các mô hình nhẹ hơn như `DistilBERT`, `RoBERTa`, hoặc mô hình RNN như `BiLSTM`, hoặc CNN 1D.
+
+9. **So sánh các options đó**
+   | Mô hình     | Ưu điểm                       | Nhược điểm                  |
+   |-------------|-------------------------------|-----------------------------|
+   | BERT        | Chính xác cao, pretrained mạnh| Nặng, cần GPU               |
+   | DistilBERT  | Nhẹ, nhanh hơn BERT           | Chính xác thấp hơn một chút|
+   | BiLSTM      | Tốt với dữ liệu ngắn, dễ hiểu | Không hiệu quả bằng BERT   |
+   | CNN         | Nhẹ, song song tốt            | Khó học ngữ cảnh dài       |
+
+10. **Nói về quá trình tinh chỉnh các siêu tham số**
+   - Các siêu tham số chính được tinh chỉnh như sau:
+     - `learning_rate = 2e-5`
+     - `per_device_train_batch_size = 16`
+     - `num_train_epochs = 3`
+     - `evaluation_strategy = "epoch"`
+     - `logging_steps = 10`
+   - Đã theo dõi F1 score & Accuracy sau mỗi epoch để chọn mô hình tốt nhất.
